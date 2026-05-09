@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Siemens.Internship2026.GradeBook.Interfaces;
+using Siemens.Internship2026.GradeBook.Services;
 
 namespace Siemens.Internship2026.GradeBook.Controllers;
 
@@ -8,24 +9,25 @@ namespace Siemens.Internship2026.GradeBook.Controllers;
 public class ItemController : ControllerBase
 {
     private readonly IItemReader _reader;
-
-    public ItemController(IItemReader reader)
+    private readonly IGradeService _gradeService;
+    public ItemController(IGradeService gradeService)
     {
-        _reader = reader;
+        _gradeService = gradeService;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] int n = 10) 
     {
-        Console.WriteLine($"[LOG] {DateTime.UtcNow}: GET api/item called");
+        if (n <= 0)
+        {
+            return BadRequest("N must be a positive number.");
+        }
 
-        var items = await _reader.GetAllAsync();
+        var items = await _gradeService.GetTopPassingGradesAsync(n);
         var itemList = items.ToList();
 
         var totalCount = itemList.Count;
         var averageValue = itemList.Any() ? itemList.Average(i => i.Value) : 0;
-
-        Console.WriteLine($"[LOG] Returning {totalCount} items, average value: {averageValue}");
 
         return Ok(new
         {
